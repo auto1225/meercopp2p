@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeercopP2P</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color .25s, border-color .25s, color .2s; }
+    :root {
+      --bg:          #0d0d0f;
+      --surface:     #17171a;
+      --surface2:    #1e1e22;
+      --surface3:    #252529;
+      --border:      #2a2a30;
+      --border-h:    #3a3a44;
+      --accent:      #E07030;
+      --accent-h:    #c5602a;
+      --accent-glow: rgba(224,112,48,.25);
+      --text:        #f0f0f2;
+      --text-2:      #b0b0c0;
+      --text-muted:  #6b6b80;
+      --green:       #3ecf6e;
+      --green-dim:   rgba(62,207,110,.15);
+      --bubble-me:   #E07030;
+      --bubble-peer: #242428;
+      --shadow:      0 24px 64px rgba(0,0,0,.7);
+    }
+    [data-theme="light"] {
+      --bg:          #f4f4f7;
+      --surface:     #ffffff;
+      --surface2:    #f0f0f4;
+      --surface3:    #e8e8ee;
+      --border:      #dddde8;
+      --border-h:    #c8c8d8;
+      --text:        #111118;
+      --text-2:      #444455;
+      --text-muted:  #888899;
+      --bubble-peer: #e8e8ef;
+      --shadow:      0 24px 64px rgba(0,0,0,.12);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ── Theme toggle ── */
+    #theme-btn {
+      position: fixed; top: 16px; right: 16px; z-index: 200;
+      width: 38px; height: 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer; font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2);
+      transition: transform .2s, box-shadow .2s, background .25s;
+    }
+    #theme-btn:hover { transform: scale(1.1) rotate(15deg); box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+
+    /* ── Join Screen ── */
+    #join-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 400px;
+      padding: 48px 40px 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    #join-screen::before {
+      content: '';
+      position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+      pointer-events: none;
+    }
+    .logo {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, var(--accent), #c5602a);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      margin-bottom: 2px;
+      box-shadow: 0 8px 28px rgba(224,112,48,.4);
+      position: relative; z-index: 1;
+    }
+    #join-screen h1 { font-size: 22px; font-weight: 700; letter-spacing: -.4px; position: relative; z-index: 1; }
+    #join-screen .subtitle { font-size: 13px; color: var(--text-muted); text-align: center; line-height: 1.65; }
+    .divider { width: 100%; height: 1px; background: var(--border); margin: 2px 0; }
+    .field-wrap { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .7px; }
+    .input-wrap { position: relative; width: 100%; }
+    .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; }
+    #join-screen input {
+      width: 100%;
+      padding: 12px 16px 12px 38px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color .2s, box-shadow .2s, background .25s;
+    }
+    #room-input { text-align: center; letter-spacing: 8px; font-weight: 700; font-size: 20px; padding-left: 16px; }
+    #join-screen input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: var(--surface);
+    }
+    #join-screen input::placeholder { color: var(--text-muted); font-size: 13px; letter-spacing: normal; font-weight: 400; }
+    #join-btn {
+      width: 100%; margin-top: 6px;
+      padding: 14px;
+      background: var(--accent);
+      border: none; border-radius: 12px;
+      color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      transition: background .15s, transform .1s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(224,112,48,.35);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    #join-btn:hover  { background: var(--accent-h); box-shadow: 0 6px 24px rgba(224,112,48,.5); }
+    #join-btn:active { transform: scale(.975); }
+    #join-error { color: #f07070; font-size: 13px; min-height: 18px; font-weight: 500; }
+
+    /* ── Mode selector ── */
+    .mode-toggle {
+      display: flex; width: 100%; gap: 8px;
+    }
+    .mode-opt {
+      flex: 1; padding: 12px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px; background: var(--surface2);
+      color: var(--text-muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: all .2s;
+    }
+    .mode-opt .opt-icon { font-size: 22px; }
+    .mode-opt .opt-label { font-size: 12px; font-weight: 700; }
+    .mode-opt .opt-sub { font-size: 10px; font-weight: 400; opacity: .65; text-align: center; line-height: 1.3; }
+    .mode-opt:hover { border-color: var(--border-h); background: var(--surface3); color: var(--text); }
+    .mode-opt.active-server {
+      border-color: #3ecf6e; background: rgba(62,207,110,.1); color: #3ecf6e;
+    }
+    .mode-opt.active-client {
+      border-color: var(--accent); background: rgba(224,112,48,.1); color: var(--accent);
+    }
+
+    /* ── Status banner ── */
+    #status-banner {
+      display: none; width: 100%;
+      padding: 10px 14px; border-radius: 12px;
+      font-size: 12px; font-weight: 600;
+      align-items: center; gap: 8px;
+      animation: fadeUp .3s ease;
+    }
+    #status-banner.online {
+      display: flex;
+      background: rgba(62,207,110,.12); border: 1px solid rgba(62,207,110,.4); color: #3ecf6e;
+    }
+    #status-banner.waiting-server {
+      display: flex;
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .banner-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .banner-dot.pulse { animation: pulse 1.2s infinite; }
+    .mode-info { display: flex; flex-direction: column; gap: 1px; }
+    .mode-label { font-size: 13px; font-weight: 700; }
+    .mode-sub { font-size: 11px; font-weight: 400; opacity: .75; }
+
+    /* ── Chat Screen ── */
+    #chat-screen {
+      display: none;
+      flex-direction: column;
+      width: min(820px, calc(100vw - 32px));
+      height: min(700px, calc(100vh - 48px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    #chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: 60px;
+      min-height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; overflow: hidden; }
+    .avatar {
+      width: 36px; height: 36px; flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a9eff, #7b5cff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 700; color: #fff;
+      box-shadow: 0 2px 10px rgba(106,92,255,.3);
+      position: relative;
+    }
+    .avatar-online {
+      position: absolute; bottom: 1px; right: 1px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green); border: 2px solid var(--surface); display: none;
+    }
+    .avatar-online.show { display: block; }
+    .peer-info { min-width: 0; overflow: hidden; }
+    .peer-info .peer-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-info .peer-status { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+    #status-dot { width: 6px; height: 6px; border-radius: 50%; background: #555; display: inline-block; flex-shrink: 0; }
+    #status-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    #status-dot.waiting   { background: #ff9800; animation: pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .room-badge {
+      padding: 4px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 11px; color: var(--text-muted); font-weight: 500;
+      white-space: nowrap;
+    }
+    .room-badge span { color: var(--accent); font-weight: 700; }
+    #server-ip-info {
+      font-size: 11px; color: var(--text-muted);
+      background: var(--green-dim); padding: 3px 8px; border-radius: 10px;
+      white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+    }
+    #leave-btn {
+      padding: 6px 12px; flex-shrink: 0;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text-muted);
+      font-size: 12px; font-family: inherit; font-weight: 500;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    #leave-btn:hover { border-color: #e05050; color: #e05050; background: rgba(224,80,80,.06); }
+
+    /* ── Messages ── */
+    #messages {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 20px 16px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    #messages::-webkit-scrollbar-thumb:hover { background: var(--border-h); }
+
+    .msg-row { display: flex; flex-direction: column; margin-bottom: 2px; max-width: 100%; }
+    .msg-row.me   { align-items: flex-end; }
+    .msg-row.peer { align-items: flex-start; }
+    .msg-row.sys  { align-items: center; margin: 10px 0; }
+
+    .msg {
+      max-width: min(68%, 480px);
+      padding: 9px 13px;
+      border-radius: 16px;
+      font-size: 14px; line-height: 1.6;
+      word-break: break-word; overflow-wrap: anywhere;
+      animation: popIn .18s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn { from { opacity:0; transform:scale(.92) translateY(4px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .msg-row.me   .msg { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; box-shadow: 0 2px 10px var(--accent-glow); }
+    .msg-row.peer .msg { background: var(--bubble-peer); color: var(--text); border-bottom-left-radius: 4px; }
+    .msg-row.sys  .msg {
+      background: var(--surface2); color: var(--text-muted);
+      font-size: 12px; padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); max-width: 90%;
+    }
+    .msg-row.me .msg a { color: rgba(255,255,255,.88); text-decoration: underline; }
+    .msg-row.peer .msg a { color: var(--accent); }
+    .msg-time { font-size: 11px; color: var(--text-muted); margin: 3px 5px 8px; }
+    .filename { font-weight: 600; }
+    .file-msg { display: flex; align-items: center; gap: 10px; }
+    .file-icon-wrap {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(255,255,255,.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .msg-row.peer .file-icon-wrap { background: var(--surface3); }
+    .file-info { display: flex; flex-direction: column; gap: 3px; }
+    .file-size { font-size: 11px; opacity: .7; }
+    .file-dl {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 600; text-decoration: none;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(255,255,255,.15); color: inherit;
+      transition: background .15s;
+    }
+    .msg-row.peer .file-dl { background: var(--accent); color: #fff; }
+    .file-dl:hover { filter: brightness(1.1); }
+
+    /* ── Drop overlay ── */
+    #drop-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(13,13,15,.85);
+      z-index: 200;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      backdrop-filter: blur(6px);
+    }
+    #drop-overlay.active { display: flex; }
+    .drop-inner {
+      width: 320px; height: 220px;
+      border: 2px dashed var(--accent);
+      border-radius: 20px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: var(--accent-glow);
+      animation: pulseBorder 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseBorder { 0%,100%{border-color:var(--accent)} 50%{border-color:#c5602a} }
+    .drop-inner span { font-size: 36px; }
+    .drop-inner p { font-size: 15px; font-weight: 600; color: var(--accent); }
+    .drop-inner small { font-size: 12px; color: var(--text-muted); }
+
+    /* ── Input area ── */
+    #input-area {
+      padding: 10px 14px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      border-radius: 0 0 20px 20px;
+    }
+    .input-box {
+      display: flex; align-items: flex-end; gap: 6px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 8px 8px 16px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    #msg-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text); font-size: 14px; font-family: inherit;
+      resize: none; max-height: 120px; line-height: 1.55;
+      padding: 5px 0;
+    }
+    #msg-input::placeholder { color: var(--text-muted); }
+    #file-btn {
+      width: 36px; height: 36px; flex-shrink: 0;
+      background: transparent; border: none;
+      color: var(--text-muted); font-size: 18px;
+      cursor: pointer; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, color .15s, transform .1s;
+    }
+    #file-btn:hover { background: var(--surface3); color: var(--text); transform: scale(1.1); }
+    #send-btn {
+      width: 36px; height: 36px; flex-shrink: 0;
+      background: var(--accent); border: none; border-radius: 12px;
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      box-shadow: 0 2px 10px rgba(224,112,48,.35);
+    }
+    #send-btn:hover:not(:disabled)  { background: var(--accent-h); transform: scale(1.05); box-shadow: 0 4px 16px rgba(224,112,48,.5); }
+    #send-btn:active:not(:disabled) { transform: scale(.92); }
+    #send-btn:disabled { background: var(--surface3); box-shadow: none; color: var(--text-muted); cursor: not-allowed; }
+    #file-input { display: none; }
+    .input-hint { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 7px; letter-spacing: .2px; }
+    @media (max-width: 500px) {
+      #server-ip-info { display: none; }
+      .room-badge { display: none; }
+      .input-hint { display: none; }
+      .msg { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+
+<button id="theme-btn" title="다크/라이트 모드">🌙</button>
+
+<!-- Join -->
+<div id="join-screen">
+  <div class="logo" style="padding:0;overflow:hidden;background:none;box-shadow:none;">
+    <img src="meercat.jpg" style="width:56px;height:56px;object-fit:cover;object-position:50% 5%;border-radius:18px;display:block;box-shadow:0 8px 28px rgba(0,0,0,.35);" alt="MeercopP2P"/>
+  </div>
+  <h1>MeercopP2P</h1>
+  <p class="subtitle">방 코드를 공유하면 상대방과<br>직접 연결됩니다.</p>
+  <!-- 모드 선택 -->
+  <div class="mode-toggle">
+    <button class="mode-opt" id="opt-server" onclick="selectMode('server')">
+      <span class="opt-icon">🖥️</span>
+      <span class="opt-label">서버 모드</span>
+      <span class="opt-sub">내가 서버를<br>실행했어</span>
+    </button>
+    <button class="mode-opt" id="opt-client" onclick="selectMode('client')">
+      <span class="opt-icon">📡</span>
+      <span class="opt-label">클라이언트 모드</span>
+      <span class="opt-sub">상대방이 서버를<br>실행했어</span>
+    </button>
+  </div>
+
+  <!-- 상태 배너 -->
+  <div id="status-banner">
+    <div class="banner-dot pulse" id="banner-dot"></div>
+    <span id="banner-text"></span>
+  </div>
+
+  <div class="divider"></div>
+  <div class="field-wrap" id="server-field" style="display:none">
+    <span class="field-label">서버 주소</span>
+    <div class="input-wrap">
+      <span class="input-icon">🖥️</span>
+      <input id="server-input" placeholder="서버 IP (예: 192.168.0.60)" />
+    </div>
+  </div>
+  <div class="field-wrap">
+    <span class="field-label">방 코드</span>
+    <input id="room-input" placeholder="ROOM" maxlength="8" />
+  </div>
+  <button id="join-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+    연결하기
+  </button>
+  <span id="join-error"></span>
+</div>
+
+<!-- Chat -->
+<div id="chat-screen">
+  <div id="chat-header">
+    <div class="header-left">
+      <div class="avatar">
+        P
+        <div class="avatar-online" id="avatar-online"></div>
+      </div>
+      <div class="peer-info">
+        <div class="peer-name">상대방</div>
+        <div class="peer-status">
+          <span id="status-dot" class="waiting"></span>
+          <span id="status-text">기다리는 중...</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="room-badge">방 <span id="room-label"></span></div>
+      <div id="server-ip-info"></div>
+      <button id="leave-btn">나가기</button>
+    </div>
+  </div>
+  <div id="messages"></div>
+  <div id="drop-overlay">
+    <div class="drop-inner">
+      <span>📂</span>
+      <p>파일을 드롭해서 전송</p>
+      <small>모든 파일 형식 지원</small>
+    </div>
+  </div>
+  <div id="input-area">
+    <div class="input-box">
+      <textarea id="msg-input" placeholder="메시지를 입력하세요..." rows="1" disabled></textarea>
+      <button id="file-btn" title="파일 첨부">📎</button>
+      <button id="send-btn" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div class="input-hint">Enter 전송 &nbsp;·&nbsp; Shift+Enter 줄바꿈 &nbsp;·&nbsp; 파일 드래그 앤 드롭 지원</div>
+  </div>
+</div>
+<input type="file" id="file-input" multiple />
+
+<script>
+  let SERVER_URL = `ws://${location.hostname || 'localhost'}:3001`;
+  const CHUNK_SIZE = 64 * 1024; // 64KB chunks
+
+  let ws;
+  let roomId = '';
+  let connected = false;
+  let reconnectTimer = null;
+  let manualLeave = false;
+
+  // ── DOM ──
+  const $ = id => document.getElementById(id);
+  const serverInput = $('server-input');
+  const joinScreen  = $('join-screen');
+  const chatScreen  = $('chat-screen');
+  const roomInput   = $('room-input');
+  const joinBtn     = $('join-btn');
+  const joinError   = $('join-error');
+  const messagesEl  = $('messages');
+  const msgInput    = $('msg-input');
+  const sendBtn     = $('send-btn');
+  const fileBtn     = $('file-btn');
+  const fileInput   = $('file-input');
+  const dropOverlay = $('drop-overlay');
+  const statusDot   = $('status-dot');
+  const statusText  = $('status-text');
+  const roomLabel   = $('room-label');
+  const leaveBtn    = $('leave-btn');
+  const themeBtn    = $('theme-btn');
+  const avatarOnline = $('avatar-online');
+
+  // ── 다크/라이트 토글 ──
+  const savedTheme = localStorage.getItem('p2p_theme') || 'dark';
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : '');
+    themeBtn.textContent = t === 'light' ? '🌙' : '☀️';
+    localStorage.setItem('p2p_theme', t);
+  }
+  applyTheme(savedTheme);
+  themeBtn.addEventListener('click', () => {
+    const cur = localStorage.getItem('p2p_theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  leaveBtn.addEventListener('click', () => {
+    manualLeave = true;
+    clearTimeout(reconnectTimer);
+    if (ws) ws.close();
+    connected = false;
+    chatScreen.style.display = 'none';
+    joinScreen.style.display = 'flex';
+    roomInput.value = '';
+    serverInput.value = '';
+    joinError.textContent = '';
+    messagesEl.innerHTML = '';
+  });
+
+  // ── 저장값 불러오기 + 로컬 서버 자동 감지 ──
+  const savedServer = localStorage.getItem('p2p_server') || '';
+  const savedRoom   = localStorage.getItem('p2p_room')   || '';
+  if (savedRoom) roomInput.value = savedRoom;
+
+  // 로컬 서버 IP 자동 감지
+  const statusBanner  = $('status-banner');
+  const bannerText    = $('banner-text');
+  const bannerDot     = $('banner-dot');
+  const serverField   = $('server-field');
+  const optServer     = $('opt-server');
+  const optClient     = $('opt-client');
+
+  let currentMode   = null;
+  let pollTimer     = null;
+
+  function selectMode(mode) {
+    currentMode = mode;
+    localStorage.setItem('p2p_mode', mode);
+    optServer.className = 'mode-opt' + (mode === 'server' ? ' active-server' : '');
+    optClient.className = 'mode-opt' + (mode === 'client' ? ' active-client' : '');
+    serverField.style.display = mode === 'client' ? 'flex' : 'none';
+    clearInterval(pollTimer);
+
+    if (mode === 'server') {
+      serverInput.value = '';
+      checkServerSelf();
+    } else {
+      checkPeerServer();
+      // 서버 IP 입력 변경 시 재감지
+      serverInput.addEventListener('input', () => {
+        clearInterval(pollTimer);
+        setBanner('waiting-server', '서버 감지 중...');
+        setTimeout(checkPeerServer, 800);
+      });
+    }
+  }
+
+  async function checkServerSelf() {
+    try {
+      const res = await fetch('http://localhost:3001/ip', { signal: AbortSignal.timeout(1500) });
+      const { ip } = await res.json();
+      setBanner('online', `✅ 서버 실행 중 — 상대방에게 알려줄 IP: ${ip}`);
+    } catch {
+      setBanner('waiting-server', '⚠️ 서버가 실행 중이 아니야. meercopp2p.bat을 먼저 실행해줘');
+    }
+  }
+
+  function checkPeerServer() {
+    const ip = serverInput.value.trim() || 'localhost';
+    setBanner('waiting-server', '상대방 서버 확인 중...');
+    pollTimer = setInterval(async () => {
+      try {
+        const url = `http://${ip}:3001/ip`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+        await res.json();
+        clearInterval(pollTimer);
+        setBanner('online', `🟢 상대방 서버 온라인! 방 코드를 입력하고 연결해`);
+        // 알림음
+        try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAA...').play(); } catch {}
+      } catch {
+        setBanner('waiting-server', '⏳ 상대방이 서버를 켜길 기다리는 중...');
+      }
+    }, 3000);
+  }
+
+  function setBanner(cls, text) {
+    statusBanner.className = cls;
+    bannerText.textContent = text;
+    bannerDot.className = cls === 'waiting-server' ? 'banner-dot pulse' : 'banner-dot';
+  }
+
+  async function initServerInput() {
+    const savedMode = localStorage.getItem('p2p_mode');
+    if (savedServer) {
+      serverInput.value = savedServer;
+      selectMode('client');
+    } else {
+      try {
+        const res = await fetch('http://localhost:3001/ip', { signal: AbortSignal.timeout(1200) });
+        await res.json();
+        selectMode('server');
+      } catch {
+        selectMode(savedMode || 'client');
+      }
+    }
+  }
+
+  initServerInput();
+
+  // ── Join ──
+  roomInput.addEventListener('keydown', e => { if (e.key === 'Enter') joinBtn.click(); });
+  joinBtn.addEventListener('click', () => {
+    const id = roomInput.value.trim().toUpperCase();
+    if (!id) { joinError.textContent = '방 코드를 입력해줘'; return; }
+    clearInterval(pollTimer);
+    const serverVal = serverInput.value.trim();
+    if (serverVal && currentMode === 'client') {
+      SERVER_URL = `ws://${serverVal}:3001`;
+      localStorage.setItem('p2p_server', serverVal);
+    } else {
+      localStorage.removeItem('p2p_server');
+    }
+    localStorage.setItem('p2p_room', id);
+    roomId = id;
+    connect();
+  });
+
+  function connect() {
+    manualLeave = false;
+    ws = new WebSocket(SERVER_URL);
+    ws.onopen = () => {
+      clearTimeout(reconnectTimer);
+      ws.send(JSON.stringify({ type: 'join', roomId }));
+    };
+    ws.onerror = () => {
+      if (chatScreen.style.display === 'flex') scheduleReconnect();
+      else joinError.textContent = '서버 연결 실패. 서버가 실행 중인지 확인해줘.';
+    };
+    ws.onclose = () => {
+      if (!manualLeave && roomId) scheduleReconnect();
+    };
+    ws.onmessage = ({ data }) => {
+      // 바이너리: 파일 청크
+      if (data instanceof Blob) {
+        data.arrayBuffer().then(buf => receiveChunk(buf));
+        return;
+      }
+      const msg = JSON.parse(data);
+      if (msg.type === 'error')      { joinError.textContent = msg.message; return; }
+      if (msg.type === 'joined')     { onJoined(msg); return; }
+      if (msg.type === 'peer_joined'){ onPeerJoined(); return; }
+      if (msg.type === 'peer_left')  { onPeerLeft(); return; }
+      if (msg.type === 'text')       { addMsg(msg.text, 'peer'); return; }
+      if (msg.type === 'file-meta')  { onFileMeta(msg); return; }
+      if (msg.type === 'file-end')   { onFileEnd(); return; }
+    };
+  }
+
+  function scheduleReconnect() {
+    if (manualLeave || !roomId) return;
+    statusDot.className = 'waiting';
+    statusText.textContent = '재연결 중...';
+    msgInput.disabled = true;
+    sendBtn.disabled = true;
+    reconnectTimer = setTimeout(() => {
+      if (!manualLeave && roomId) connect();
+    }, 3000);
+  }
+
+  function onJoined({ peers, serverIP }) {
+    if (serverIP && serverIP !== 'localhost') {
+      $('server-ip-info').textContent = `서버 IP: ${serverIP} (다른 컴퓨터에 알려주세요)`;
+    }
+    joinScreen.style.display = 'none';
+    chatScreen.style.display = 'flex';
+    roomLabel.textContent = roomId;
+    if (peers === 2) {
+      // 두 번째 입장 → 상대방 이미 있음
+      connected = true;
+      setConnected();
+    } else {
+      statusDot.className = 'waiting';
+      statusText.textContent = '상대방 기다리는 중...';
+    }
+  }
+
+  function onPeerJoined() {
+    connected = true;
+    setConnected();
+  }
+
+  function onPeerLeft() {
+    connected = false;
+    setDisconnected();
+    addSysMsg('상대방이 나갔어. 다시 들어오면 자동으로 연결돼.');
+  }
+
+  // ── Status ──
+  function setConnected() {
+    statusDot.className = 'connected';
+    statusText.textContent = '온라인';
+    msgInput.disabled = false;
+    sendBtn.disabled  = false;
+    avatarOnline.classList.add('show');
+    addSysMsg('상대방과 연결됐어! 이제 메시지와 파일을 주고받을 수 있어.');
+  }
+  function setDisconnected() {
+    statusDot.className = 'waiting';
+    statusText.textContent = '연결 끊김';
+    msgInput.disabled = true;
+    sendBtn.disabled  = true;
+    avatarOnline.classList.remove('show');
+  }
+
+  // ── Messages ──
+  function now() {
+    return new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function addMsg(text, side) {
+    const row = document.createElement('div');
+    row.className = `msg-row ${side}`;
+    row.innerHTML = `<div class="msg">${text.replace(/</g,'&lt;')}</div><div class="msg-time">${now()}</div>`;
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  function addSysMsg(text) {
+    const row = document.createElement('div');
+    row.className = 'msg-row sys';
+    row.innerHTML = `<div class="msg">${text}</div>`;
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  // ── Send text ──
+  sendBtn.addEventListener('click', sendText);
+  msgInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+  });
+  function sendText() {
+    const text = msgInput.value.trim();
+    if (!text || !connected || !ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: 'text', text }));
+    addMsg(text, 'me');
+    msgInput.value = '';
+  }
+
+  // ── Send file ──
+  fileBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { sendFiles(fileInput.files); fileInput.value = ''; });
+
+  document.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('active'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropOverlay.classList.remove('active'); });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    dropOverlay.classList.remove('active');
+    sendFiles(e.dataTransfer.files);
+  });
+
+  function sendFiles(files) {
+    if (!connected || !ws || ws.readyState !== WebSocket.OPEN) return;
+    for (const file of files) sendFile(file);
+  }
+
+  function sendFile(file) {
+    ws.send(JSON.stringify({ type: 'file-meta', name: file.name, size: file.size, mime: file.type }));
+    addMsg(`📤 ${file.name} 전송 중...`, 'me');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const buf = reader.result;
+      let offset = 0;
+      function sendChunk() {
+        if (offset >= buf.byteLength) {
+          ws.send(JSON.stringify({ type: 'file-end' }));
+          return;
+        }
+        ws.send(buf.slice(offset, offset + CHUNK_SIZE));
+        offset += CHUNK_SIZE;
+        setTimeout(sendChunk, 10);
+      }
+      sendChunk();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ── Receive ──
+  let incomingFile = null;
+  let incomingChunks = [];
+
+  function onFileMeta(msg) {
+    incomingFile   = msg;
+    incomingChunks = [];
+    addSysMsg(`📥 ${msg.name} 수신 중...`);
+  }
+
+  function onFileEnd() {
+    const blob = new Blob(incomingChunks, { type: incomingFile.mime || 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const row  = document.createElement('div');
+    row.className = 'msg-row peer';
+    const ext = incomingFile.name.split('.').pop().toLowerCase();
+    const icon = ['jpg','jpeg','png','gif','webp'].includes(ext) ? '🖼️' :
+                 ['mp4','mov','avi'].includes(ext) ? '🎬' :
+                 ['mp3','wav','aac'].includes(ext) ? '🎵' :
+                 ['pdf'].includes(ext) ? '📄' :
+                 ['zip','rar','7z'].includes(ext) ? '📦' : '📎';
+    row.innerHTML = `
+      <div class="msg">
+        <div class="file-msg">
+          <div class="file-icon-wrap">${icon}</div>
+          <div class="file-info">
+            <span class="filename">${incomingFile.name}</span>
+            <span class="file-size">${formatSize(incomingFile.size)}</span>
+            <a class="file-dl" href="${url}" download="${incomingFile.name}">⬇ 다운로드</a>
+          </div>
+        </div>
+      </div>
+      <div class="msg-time">${now()}</div>`;
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    incomingFile = null; incomingChunks = [];
+  }
+
+  function receiveChunk(buf) {
+    if (incomingFile) incomingChunks.push(buf);
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+</script>
+</body>
+</html>

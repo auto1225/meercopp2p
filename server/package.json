@@ -1,0 +1,13 @@
+{
+  "name": "p2p-messenger-server",
+  "version": "1.0.0",
+  "description": "Signaling server for P2P messenger",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

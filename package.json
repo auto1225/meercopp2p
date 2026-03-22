@@ -1,0 +1,77 @@
+{
+  "name": "meercopp2p",
+  "version": "1.0.0",
+  "description": "MeercopP2P - 로컬 네트워크 P2P 메신저",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "set CSC_IDENTITY_AUTO_DISCOVERY=false && electron-builder --win --x64",
+    "build:zip": "set CSC_IDENTITY_AUTO_DISCOVERY=false && electron-builder --win zip --x64",
+    "make-icon": "node make-icon.js"
+  },
+  "build": {
+    "appId": "com.meercopp2p.app",
+    "productName": "MeercopP2P",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "server/**/*",
+      "client/**/*",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "client",
+        "to": "client"
+      },
+      {
+        "from": "server",
+        "to": "server"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "client/icon.ico",
+      "sign": null
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "client/icon.ico",
+      "uninstallerIcon": "client/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MeercopP2P"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "auto1225",
+      "repo": "meercopp2p"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.0.0",
+    "jimp": "^1.6.0",
+    "png-to-ico": "^3.0.1"
+  }
+}
